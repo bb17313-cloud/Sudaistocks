@@ -399,6 +399,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pytz
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 PROCESS_START = time.time()
 SA_TZ = pytz.timezone("Asia/Riyadh")
