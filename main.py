@@ -229,10 +229,11 @@ STOCKS = {
     "4340": "الراجحي ريت",
     "4342": "جدوى ريت السعودية",
     "4344": "سدكو كابيتال ريت",
-    "4345": "الإنماء ريت للتجزئة"
+    "4345": "الإنماء ريت للتجزئة",
+    "TASI": "مؤشر تاسي"
 }
 
-TICKERS = os.getenv("TICKERS", "").split(",") if os.getenv("TICKERS") else [f"{c}.SR" for c in STOCKS]
+TICKERS = os.getenv("TICKERS", "").split(",") if os.getenv("TICKERS") else [f"{c}.SR" for c in STOCKS if c != "TASI"]
 INTERVALS = {"1d": "1y", "15m": "30d"}
 
 LENGTH   = 20
@@ -462,6 +463,8 @@ def to_float(value) -> Optional[float]:
 def to_yahoo_symbol(code: str) -> str:
     """2222 → 2222.SR"""
     code = str(code or "").strip().upper()
+    if code in ("TASI", "TASI.SR", "^TASI.SR"):
+        return "^TASI.SR"
     if code.endswith(".SR"):
         return code
     return f"{code}.SR"
@@ -1194,7 +1197,7 @@ def check_commands():
             continue
         text = (msg.get("text") or "").strip()
         match = re.fullmatch(
-            r"(?:/report(?:@\w+)?\s+)?(\d{4})(?:\.SR)?",
+            r"(?:/report(?:@\w+)?\s+)?(\d{4}|TASI)(?:\.SR)?",
             text,
             flags=re.IGNORECASE,
         )
