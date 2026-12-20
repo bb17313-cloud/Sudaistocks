@@ -470,6 +470,39 @@ def to_yahoo_symbol(code: str) -> str:
     return f"{code}.SR"
 
 
+_tv = None
+
+def _history(tk, code: str, period: str, interval: str):
+    """تاسي من TradingView، وبقية الأسهم من yfinance كما كانت."""
+    global _tv
+    if code != "TASI":
+        return tk.history(period=period, interval=interval, auto_adjust=False)
+    try:
+        from tvDatafeed import TvDatafeed, Interval
+        if _tv is None:
+            _tv = TvDatafeed()
+        cfg = {
+            "1d":  (Interval.in_daily, 260),
+            "1m":  (Interval.in_1_minute, 400),
+            "15m": (Interval.in_15_minute, 600),
+            "1h":  (Interval.in_1_hour, 300),
+            "1wk": (Interval.in_weekly, 110),
+        }
+        iv, n = cfg[interval]
+        df = _tv.get_hist(symbol="TASI", exchange="TADAWUL", interval=iv, n_bars=n)
+        if df is None or df.empty:
+            return pd.DataFrame()
+        df = df.rename(columns={"open": "Open", "high": "High", "low": "Low",
+                                "close": "Close", "volume": "Volume"})
+        df = df[["Open", "High", "Low", "Close", "Volume"]]
+        if interval == "1m":
+            df = df[df.index.date == df.index[-1].date()]
+        return df
+    except Exception as e:
+        print(f"⚠️ TradingView TASI {interval}: {type(e).__name__}: {e}")
+        return pd.DataFrame()
+
+
 # ---------------------------------------------------------------------------
 # الحالة
 # ---------------------------------------------------------------------------
@@ -1000,16 +1033,16 @@ def send_report(code: str):
     send_telegram_message(f"⏳ جاري إعداد التقرير الشامل لـ <b>{html.escape(code)}</b>…")
     try:
         tk = yf.Ticker(ticker)
-        daily = tk.history(period="1y", interval="1d", auto_adjust=False)
+        daily = _history(tk, code, "1y", "1d")
         daily = daily.dropna(subset=["Close"])
         if len(daily) < 2:
             send_telegram_message(f"❌ لا توجد بيانات كافية للسهم {code}")
             return
 
-        minute = tk.history(period="1d", interval="1m", auto_adjust=False)
-        m15 = tk.history(period="30d", interval="15m", auto_adjust=False)
-        hourly = tk.history(period="60d", interval="1h", auto_adjust=False)
-        weekly = tk.history(period="2y", interval="1wk", auto_adjust=False).dropna(subset=["Close"])
+        minute = _history(tk, code, "1d", "1m")
+        m15 = _history(tk, code, "30d", "15m")
+        hourly = _history(tk, code, "60d", "1h")
+        weekly = _history(tk, code, "2y", "1wk").dropna(subset=["Close"])
         two_hour = _build_two_hour_df(hourly)
         m15 = m15.dropna(subset=["Open", "High", "Low", "Close"]) if m15 is not None and not m15.empty else pd.DataFrame()
 
