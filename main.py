@@ -1087,8 +1087,8 @@ def send_report(code: str):
         sections = [
             f"📊 <b>تقرير السهم الشامل · {html.escape(code)}</b> ({html.escape(company_name)})",
             f"💵 السعر اللحظي: <code>{_fmt_p(price)}</code> · الحركة: <code>{_pct(price, prev)}</code>",
-            f"📈 حجم آخر جلسة ({daily.index[-1]:%Y-%m-%d}): <code>{int(daily['Volume'].iloc[-1]):,}</code>"
-            f" · متوسط 20 يوماً: <code>{int(daily['Volume'].tail(20).mean()):,}</code>",
+            f"📈 حجم آخر جلسة ({daily.index[-1]:%Y-%m-%d}): <code>{int(daily['Volume'].fillna(0).iloc[-1]):,}</code>"
+            f" · متوسط 20 يوماً: <code>{int(daily['Volume'].fillna(0).tail(20).mean()):,}</code>",
         ]
 
         perf = []
