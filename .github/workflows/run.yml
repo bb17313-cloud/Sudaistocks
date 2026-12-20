@@ -77,7 +77,7 @@ jobs:
           restore-keys: radar-state-
 
       - name: Run report listener
-        run: python main.py
+        run: python -u main.py
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
